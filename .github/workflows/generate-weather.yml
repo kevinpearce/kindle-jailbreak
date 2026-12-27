@@ -53,11 +53,14 @@ jobs:
             -colorspace Gray \
             -alpha off \
             -depth 8 \
+            -define png:bit-depth=8 \
             -define png:color-type=0 \
             -interlace none \
             display.png
 
-          test "$(identify -format '%wx%h %z %[channels] %[interlace]' display.png)" = "600x800 8 gray None"
+          properties="$(identify -format '%wx%h %[png:IHDR.bit-depth-orig] %[png:IHDR.color-type-orig] %[interlace]' display.png)"
+          echo "PNG properties: $properties"
+          test "$properties" = "600x800 8 0 None"
         working-directory: src
 
       - name: Publish latest weather release
