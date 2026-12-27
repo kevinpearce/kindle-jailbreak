@@ -1,7 +1,7 @@
 import math
 import os
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -68,10 +68,20 @@ class WeatherForecast:
     def from_api_response(
         cls, data: dict[str, Any], generated_at: datetime
     ) -> "WeatherForecast":
-        start_hour = (generated_at.hour // 6) * 6
-        start_time = generated_at.replace(
-            hour=start_hour, minute=0, second=0, microsecond=0
-        )
+        start_time = None
+        for hour in (0, 6, 9, 12, 15, 18):
+            candidate = generated_at.replace(
+                hour=hour, minute=0, second=0, microsecond=0
+            )
+            if candidate >= generated_at:
+                start_time = candidate
+                break
+
+        if start_time is None:
+            start_time = generated_at.replace(
+                hour=0, minute=0, second=0, microsecond=0
+            ) + timedelta(days=1)
+
         hourly = data["hourly"]
         start_string = start_time.strftime("%Y-%m-%dT%H:00")
         start_index = (

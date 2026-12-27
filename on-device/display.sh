@@ -54,7 +54,7 @@ while true; do
     lipc-set-prop com.lab126.wifid enable 0
     sleep 3
 
-    # 6. Calculate exact seconds until next London 00:00, 06:00, 12:00, or 18:00
+    # 6. Calculate exact seconds until next London 00:00, 06:00, 09:00, 12:00, 15:00, or 18:00
     HOUR=$(date +%H | sed 's/^0//')
     MIN=$(date +%M | sed 's/^0//')
     SEC=$(date +%S | sed 's/^0//')
@@ -65,7 +65,7 @@ while true; do
     MIN_OF_DAY=$(( (HOUR * 60) + MIN ))
 
     TARGET_MIN=1440
-    for T in 360 720 1080 1440; do
+    for T in 360 540 720 900 1080 1440; do
         if [ $MIN_OF_DAY -lt $T ]; then
             TARGET_MIN=$T
             break
