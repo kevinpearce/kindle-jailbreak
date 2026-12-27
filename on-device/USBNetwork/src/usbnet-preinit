@@ -1,0 +1,52 @@
+#!/bin/sh
+#
+# $Id: usbnet-preinit 9696 2013-08-11 17:50:25Z NiLuJe $
+#
+
+_FUNCTIONS=/etc/rc.d/functions
+[ -f ${_FUNCTIONS} ] && . ${_FUNCTIONS}
+
+USBNET_BASEDIR="/mnt/us/usbnet"
+USBNET_BINDIR="${USBNET_BASEDIR}/bin"
+USBNET_EMERGENCY="${USBNET_BINDIR}/emergency.sh"
+USBNET_SCRIPT="${USBNET_BINDIR}/usbnet-link"
+
+case "$1" in
+        start)
+                # First things first, check for an emergency script
+                if [ -f ${USBNET_EMERGENCY} ] ; then
+                        # We got one, make it executable and use it
+                        [ -x ${USBNET_EMERGENCY} ] || chmod +x ${USBNET_EMERGENCY}
+                        # Run it...
+                        ${USBNET_EMERGENCY}
+                        # And GET OUT! NOW!
+                        exit 0
+                fi
+                # Unfortunately, we have to do this even if we don't use USBNet at boot...
+                if [ -f ${USBNET_SCRIPT} ] ; then
+                        # We got our script, and we want to use it, so, make it executable
+                        [ -x ${USBNET_SCRIPT} ] || chmod +x ${USBNET_SCRIPT}
+                        # And run it!
+                        ${USBNET_SCRIPT} "link"
+                else
+                        msg "usbnet-link not found" W
+                fi
+        ;;
+        stop)
+                # Don't check for the enable trigger, we may have just removed it, or we may have switched to usbnet manually, and we still need to go back to usbms.
+                if [ -f ${USBNET_SCRIPT} ] ; then
+                        # We got our script, and we want to use it, so, make it executable
+                        [ -x ${USBNET_SCRIPT} ] || chmod +x ${USBNET_SCRIPT}
+                        # And run it!
+                        ${USBNET_SCRIPT} "unlink"
+                else
+                        msg "usbnet-link not found" W
+                fi
+        ;;
+        *)
+                msg "Usage: $0 {start|stop}" W >&2
+                exit 1
+        ;;
+esac
+
+exit 0

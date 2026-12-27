@@ -1,0 +1,77 @@
+#!/bin/sh
+#
+# $Id: usbnet-disable 11112 2014-11-17 18:12:08Z NiLuJe $
+#
+
+# Get hackname from the script's path (NOTE: Will only work for scripts called from /mnt/us/${KH_HACKNAME}/bin)
+KH_HACKNAME="${0##/mnt/us/}"
+KH_HACKNAME="${KH_HACKNAME%%/bin/*}"
+
+# Try to pull our custom helper lib
+_KH_FUNCS="/mnt/us/${KH_HACKNAME}/bin/libkh"
+if [ -f ${_KH_FUNCS} ] ; then
+    . ${_KH_FUNCS}
+else
+    # Pull default helper functions for logging
+    _FUNCTIONS=/etc/rc.d/functions
+    [ -f ${_FUNCTIONS} ] && . ${_FUNCTIONS}
+    # We couldn't get our custom lib, abort
+    msg "couldn't source libkh from '${KH_HACKNAME}'" W
+    exit 0
+fi
+
+# Load IP config.
+if [ -f "${USBNET_IFCONFIG}" ] ; then
+    # dos2unix...
+    sed -e "s/$(echo -ne '\r')$//g" -i ${USBNET_IFCONFIG}
+    . ${USBNET_IFCONFIG}
+else
+    kh_msg "!! your usbnet config is missing, we'll use the default values" W a "missing usbnet config"
+fi
+
+# Sanitize user input
+if [ -z "${HOST_IP}" ] ; then
+    if [ "${IS_K4}" == "true" ] ; then
+        HOST_IP=192.168.15.201
+    else
+        HOST_IP=192.168.2.1
+    fi
+    kh_msg "!! your usbnet config is broken, restoring HOST_IP to default value" W a "broken usbnet config for HOST_IP"
+fi
+if [ -z "${KINDLE_IP}" ] ; then
+    if [ "${IS_K4}" == "true" ] ; then
+        KINDLE_IP=192.168.15.244
+    else
+        KINDLE_IP=192.168.2.2
+    fi
+    kh_msg "!! your usbnet config is broken, restoring KINDLE_IP to default value" W a "broken usbnet config for KINDLE_IP"
+fi
+
+# Disable USB network tethering
+kh_msg "disabling USB network tethering..." I
+
+# Remove default gw (computer)
+route del default gw ${HOST_IP}
+
+mntroot rw
+
+rm -f /etc/resolv.d/resolv.conf.default
+touch /etc/resolv.d/resolv.conf.default
+cp /etc/resolv.d/resolv.conf.default /var/run/resolv.conf
+
+# Handle K3?
+for platform in mario luigi ; do
+    fwk_cfg="/opt/amazon/ebook/config/framework.${platform}.conf"
+    if [ -f "${fwk_cfg}" ] ; then
+        kh_msg "restoring ${platform} config" I q
+        sed -e "s/USE_WAN : false/USE_WAN : true/g" -i "${fwk_cfg}"
+    fi
+done
+
+mntroot ro
+
+kh_msg "done. restarting the framework..." I
+
+sync
+
+/etc/init.d/framework restart

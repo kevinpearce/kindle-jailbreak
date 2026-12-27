@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 800px; height: 600px;
+    background: #fff; color: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "DejaVu Sans", Arial, sans-serif;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 20px 28px;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 2.5px solid #000; padding-bottom: 12px;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .date { font-size: 34px; font-weight: 800; letter-spacing: 0.5px; }
+  .updated { font-size: 16px; font-weight: 600; color: #333; }
+  footer {
+    display: flex; justify-content: space-around; align-items: center;
+    border-top: 2.5px solid #000; padding-top: 12px;
+    font-size: 20px; font-weight: 700;
+  }
+  .divider { color: #888; font-weight: 400; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <div class="date">$date_label</div>
+      <svg width="44" height="44" viewBox="0 0 44 44">$weather_icon</svg>
+    </div>
+    <div class="updated">UPDATED $updated_time</div>
+  </header>
+
+  $chart_svg
+
+  <footer>
+    <div>DAY LOW $day_minimum°</div>
+    <div class="divider">|</div>
+    <div>DAY HIGH $day_maximum°</div>
+    <div class="divider">|</div>
+    <div>DAILY RAIN CHANCE $day_precipitation%</div>
+  </footer>
+</body>
+</html>
