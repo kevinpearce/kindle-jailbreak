@@ -1,0 +1,72 @@
+name: Generate and publish weather image
+
+on:
+  schedule:
+    - cron: "30 5,11,17,23 * * *"
+      timezone: Europe/London
+  workflow_dispatch:
+
+jobs:
+  generate-weather:
+    name: Generate weather image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: latest-weather-release
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+        working-directory: src
+
+      - name: Install Chromium
+        run: playwright install --with-deps chromium
+        working-directory: src
+
+      - name: Generate weather image
+        run: python generate_weather.py
+        working-directory: src
+        env:
+          WEATHER_LATITUDE: ${{ secrets.WEATHER_LATITUDE }}
+          WEATHER_LONGITUDE: ${{ secrets.WEATHER_LONGITUDE }}
+
+      - name: Install ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes imagemagick
+
+      - name: Convert image for Kindle
+        run: |
+          convert landscape.png \
+            -rotate 90 \
+            -resize 600x800! \
+            -colorspace Gray \
+            -alpha off \
+            -depth 8 \
+            -define png:color-type=0 \
+            -interlace none \
+            display.png
+
+          test "$(identify -format '%wx%h %z %[channels] %[interlace]' display.png)" = "600x800 8 gray None"
+        working-directory: src
+
+      - name: Publish latest weather release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest
+          name: Latest weather
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: src/display.png
+          fail_on_unmatched_files: true
+          overwrite_files: true
