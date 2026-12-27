@@ -1,19 +1,23 @@
 #!/bin/sh
 
-# Force London time (GMT in winter, automatic BST switch last Sunday of March/October)
 export TZ="GMT0BST,M3.5.0/1,M10.5.0"
 
-URL="https://github.com/kevinpearce/kindle-jailbreak/releases/download/latest/display.png"
+USER="kevinpearce"
+REPO="kindle-jailbreak"
+URL="https://github.com/${USER}/${REPO}/releases/download/latest/display.png"
 IMG="/tmp/display.png"
+LOG="/mnt/us/debug.log"
 
-# Wait 45 seconds on boot so system services finish starting
 sleep 45
+echo "=== Boot $(date) ===" >> "$LOG"
 
 # Stop Amazon UI & power daemon so screensavers never overwrite the display
 /etc/init.d/framework stop
 /etc/init.d/powerd stop
 
 while true; do
+    echo "Woke at $(date)" >> "$LOG"
+
     # 1. Enable Wi-Fi and wait up to 20s for connection
     lipc-set-prop com.lab126.wifid enable 1
     WAIT=0
@@ -25,26 +29,30 @@ while true; do
         WAIT=$((WAIT + 1))
     done
 
-    # 2. Update system clock (UTC) & sync hardware RTC clock
-    if ntpdate -s pool.ntp.org; then
-        hwclock -w
+    # 2. Update system clock & sync hardware RTC clock
+    if ntpdate -s pool.ntp.org >> "$LOG" 2>&1; then
+        hwclock -w >> "$LOG" 2>&1
     fi
 
     # 3. Pull image from GitHub and draw to screen
-    if /mnt/us/usbnet/bin/curl -f -L -s "$URL" -o "$IMG"; then
+    if /mnt/us/usbnet/bin/curl -f -L -s "$URL" -o "$IMG" >> "$LOG" 2>&1; then
         eips -c
         eips -g "$IMG"
+        echo "Image drawn at $(date)" >> "$LOG"
+    else
+        echo "Curl failed at $(date)" >> "$LOG"
     fi
 
-    # 4. Check battery level via hardware gas gauge & warn if <= 10%
+    # 4. Check battery level & warn if <= 10%
     BAT=$(gasgauge-info -s | tr -d '%')
+    echo "Battery: ${BAT}%" >> "$LOG"
     if [ -n "$BAT" ] && [ "$BAT" -le 10 ]; then
         eips 2 38 "LOW BATTERY: ${BAT}% - PLEASE CHARGE"
     fi
 
-    # 5. Disable Wi-Fi
+    # 5. Disable Wi-Fi and wait 3s for radio to power down
     lipc-set-prop com.lab126.wifid enable 0
-    sleep 2
+    sleep 3
 
     # 6. Calculate exact seconds until next London 00:00, 06:00, 12:00, or 18:00
     HOUR=$(date +%H | sed 's/^0//')
@@ -56,7 +64,6 @@ while true; do
 
     MIN_OF_DAY=$(( (HOUR * 60) + MIN ))
 
-    # Next target minute of day: 360 (06:00), 720 (12:00), 1080 (18:00), or 1440 (00:00)
     TARGET_MIN=1440
     for T in 360 720 1080 1440; do
         if [ $MIN_OF_DAY -lt $T ]; then
@@ -68,7 +75,15 @@ while true; do
     SLEEP_SEC=$(( ((TARGET_MIN - MIN_OF_DAY) * 60) - SEC ))
     [ $SLEEP_SEC -lt 60 ] && SLEEP_SEC=60
 
-    # 7. Deep sleep until next wake slot
-    rtcwake -d /dev/rtc1 -m mem -s $SLEEP_SEC
+    WAKE_EPOCH=$(( $(date +%s) + SLEEP_SEC ))
+    echo "Sleeping ${SLEEP_SEC}s until $(date -d @$WAKE_EPOCH 2>/dev/null || echo $WAKE_EPOCH)" >> "$LOG"
+
+    # 7. Set hardware RTC wake alarm directly via sysfs and suspend to RAM
+    echo 0 > /sys/class/rtc/rtc0/wakealarm 2>> "$LOG"
+    echo "$WAKE_EPOCH" > /sys/class/rtc/rtc0/wakealarm 2>> "$LOG"
+    echo mem > /sys/power/state 2>> "$LOG"
+
+    # Cooldown buffer after waking up
+    sleep 5
 done
 EOF
