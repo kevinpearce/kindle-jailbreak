@@ -4,18 +4,23 @@ on:
   schedule:
     - cron: "40 * * * *"
       timezone: Europe/London
+
   workflow_dispatch:
 
 jobs:
   generate-weather:
+  
     name: Generate weather image
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     permissions:
       contents: write
+
     concurrency:
       group: latest-weather-release
       cancel-in-progress: false
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
