@@ -17,7 +17,7 @@ The 600×800 grayscale image presents the local forecast at a glance:
 
 ## Generate and publish
 
-The [workflow](../.github/workflows/generate-weather.yml) runs every hour at 40 minutes past the hour Europe/London time. To configure it, add `WEATHER_LATITUDE` and `WEATHER_LONGITUDE` as repository Actions secrets. You can also run it manually from the Actions tab.
+The [workflow](../.github/workflows/generate-weather.yml) is triggered hourly by [cron-job.org](https://cron-job.org), which dispatches it at 45 minutes past the hour Europe/London time. To configure it, add `WEATHER_LATITUDE` and `WEATHER_LONGITUDE` as repository Actions secrets. You can also run it manually from the Actions tab.
 
 Each run replaces the `latest` release asset:
 

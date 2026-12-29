@@ -1,10 +1,6 @@
 name: Generate and publish weather image
 
 on:
-  schedule:
-    - cron: "40 * * * *"
-      timezone: Europe/London
-
   workflow_dispatch:
 
 jobs:
