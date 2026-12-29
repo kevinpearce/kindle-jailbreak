@@ -86,8 +86,14 @@ while true; do
 
     # 7. Set hardware RTC wake alarm directly via sysfs and suspend to RAM
     echo 0 > /sys/class/rtc/rtc0/wakealarm 2>> "$LOG"
+    echo "Cleared RTC wake alarm (status $?) at $(date)" >> "$LOG"
     echo "$WAKE_EPOCH" > /sys/class/rtc/rtc0/wakealarm 2>> "$LOG"
+    echo "Set RTC wake alarm to $WAKE_EPOCH (status $?) at $(date)" >> "$LOG"
+    ALARM_READBACK=$(cat /sys/class/rtc/rtc0/wakealarm 2>> "$LOG")
+    echo "RTC wake alarm readback: '$ALARM_READBACK' at $(date)" >> "$LOG"
+    echo "Entering suspend at $(date)" >> "$LOG"
     echo mem > /sys/power/state 2>> "$LOG"
+    echo "Suspend command returned (status $?) at $(date)" >> "$LOG"
 
     # Cooldown buffer after waking up
     sleep 5
