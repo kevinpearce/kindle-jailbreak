@@ -6,6 +6,7 @@ USER="kevinpearce"
 REPO="kindle-jailbreak"
 URL="https://github.com/${USER}/${REPO}/releases/download/latest/display.png"
 IMG="/tmp/display.png"
+DOWNLOAD="/tmp/display.png.tmp"
 LOG="/mnt/us/debug.log"
 
 sleep 45
@@ -35,12 +36,17 @@ while true; do
     fi
 
     # 3. Pull image from GitHub and draw to screen
-    if /mnt/us/usbnet/bin/curl -f -L -s "$URL" -o "$IMG" >> "$LOG" 2>&1; then
+    if /mnt/us/usbnet/bin/curl -f -L -s \
+        -H "Cache-Control: no-cache" \
+        -H "Pragma: no-cache" \
+        "${URL}?refresh=$(date +%s)" \
+        -o "$DOWNLOAD" >> "$LOG" 2>&1 && [ -s "$DOWNLOAD" ] && mv "$DOWNLOAD" "$IMG"; then
         eips -c
         eips -g "$IMG"
-        echo "Image drawn at $(date)" >> "$LOG"
+        echo "Image downloaded ($(wc -c < "$IMG") bytes) and drawn at $(date)" >> "$LOG"
     else
-        echo "Curl failed at $(date)" >> "$LOG"
+        rm -f "$DOWNLOAD"
+        echo "Image download or install failed at $(date)" >> "$LOG"
     fi
 
     # 4. Check battery level & warn if <= 10%
