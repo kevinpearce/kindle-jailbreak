@@ -2,7 +2,9 @@
 
 This project turns a jailbroken Kindle into a low-power weather display. GitHub Actions generates a 600×800, 8-bit grayscale forecast image from Open-Meteo; the [on-device script](../on-device/display.sh) downloads and displays it on a schedule.
 
-![Example generated weather forecast image](landscape.png)
+<p align="center">
+  <img src="https://github.com/kevinpearce/kindle-jailbreak/releases/download/latest/display.png" alt="Latest generated weather forecast image" style="width: 90%; transform: rotate(270deg); transform-origin: center;" />
+</p>
 
 Forecast data comes from Open-Meteo's UKMO Seamless API, based on the Met Office's Unified Model. See the [Open-Meteo UKMO API documentation](https://open-meteo.com/en/docs/ukmo-api) and the [Met Office Unified Model overview](https://www.metoffice.gov.uk/research/approach/modelling-systems/unified-model).
 
