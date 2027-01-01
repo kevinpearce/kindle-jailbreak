@@ -68,19 +68,9 @@ class WeatherForecast:
     def from_api_response(
         cls, data: dict[str, Any], generated_at: datetime
     ) -> "WeatherForecast":
-        start_time = None
-        for hour in (0, 6, 9, 12, 15, 18):
-            candidate = generated_at.replace(
-                hour=hour, minute=0, second=0, microsecond=0
-            )
-            if candidate >= generated_at:
-                start_time = candidate
-                break
-
-        if start_time is None:
-            start_time = generated_at.replace(
-                hour=0, minute=0, second=0, microsecond=0
-            ) + timedelta(days=1)
+        start_time = generated_at.replace(minute=0, second=0, microsecond=0)
+        if start_time < generated_at:
+            start_time += timedelta(hours=1)
 
         hourly = data["hourly"]
         start_string = start_time.strftime("%Y-%m-%dT%H:00")
