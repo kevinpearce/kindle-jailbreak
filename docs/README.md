@@ -1,6 +1,6 @@
 # Kindle weather display
 
-This project turns a jailbroken Kindle into a low-power weather display. GitHub Actions generates a 600×800, 8-bit grayscale forecast image from Open-Meteo; the [on-device script](../on-device/display.sh) downloads and displays it on a schedule.
+This project turns a jailbroken Kindle into a weather display. GitHub Actions generates a 600×800, 8-bit grayscale forecast image from Open-Meteo; the [on-device script](../on-device/display.sh) downloads and displays it on a schedule.
 
 ![Example generated weather forecast image](landscape.png)
 
@@ -51,4 +51,4 @@ scp on-device/display.sh root@<kindle-ip>:/mnt/us/display.sh
 ssh root@<kindle-ip> 'chmod +x /mnt/us/display.sh && /mnt/us/display.sh'
 ```
 
-The script stops the Kindle framework and power daemon, refreshes the image over Wi-Fi, then suspends until the next scheduled update. Run it in a persistent session; restart it after a reboot.
+The script stops the Kindle framework and power daemon so the screen saver cannot overwrite the image. It draws the downloaded image at startup and refreshes it at the top of every hour, enabling Wi-Fi only for each fetch. It does not use RTC alarms or suspend/wake scheduling, and the Kindle will not suspend while these services are stopped. Keep the SSH session open while running it in the foreground. If the script stops, the framework and power daemon remain stopped until restarted or the Kindle is rebooted. Start the script again after a reboot.

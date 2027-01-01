@@ -1,6 +1,8 @@
 #!/bin/sh
 
 export TZ="GMT0BST,M3.5.0/1,M10.5.0"
+PATH="/usr/sbin:$PATH"
+export PATH
 
 USER="kevinpearce"
 REPO="kindle-jailbreak"
@@ -12,12 +14,11 @@ LOG="/mnt/us/debug.log"
 sleep 45
 echo "=== Boot $(date) ===" >> "$LOG"
 
-# Stop Amazon UI & power daemon so screensavers never overwrite the display
 /etc/init.d/framework stop
 /etc/init.d/powerd stop
 
-while true; do
-    echo "Woke at $(date)" >> "$LOG"
+update_weather() {
+    echo "Refresh started at $(date)" >> "$LOG"
 
     # 1. Enable Wi-Fi and wait up to 20s for connection
     lipc-set-prop com.lab126.wifid enable 1
@@ -41,9 +42,11 @@ while true; do
         -H "Pragma: no-cache" \
         "${URL}?refresh=$(date +%s)" \
         -o "$DOWNLOAD" >> "$LOG" 2>&1 && [ -s "$DOWNLOAD" ] && mv "$DOWNLOAD" "$IMG"; then
-        eips -c
-        eips -g "$IMG"
-        echo "Image downloaded ($(wc -c < "$IMG") bytes) and drawn at $(date)" >> "$LOG"
+        if eips -c && eips -g "$IMG"; then
+            echo "Image downloaded ($(wc -c < "$IMG") bytes) and drawn at $(date)" >> "$LOG"
+        else
+            echo "Image downloaded, but display failed at $(date)" >> "$LOG"
+        fi
     else
         rm -f "$DOWNLOAD"
         echo "Image download or install failed at $(date)" >> "$LOG"
@@ -56,46 +59,24 @@ while true; do
         eips 2 38 "LOW BATTERY: ${BAT}% - PLEASE CHARGE"
     fi
 
-    # 5. Disable Wi-Fi and wait 3s for radio to power down
+    # Disable Wi-Fi and let the radio power down
     lipc-set-prop com.lab126.wifid enable 0
     sleep 3
+}
 
-    # 6. Calculate exact seconds until next London 00:00, 06:00, 09:00, 12:00, 15:00, or 18:00
-    HOUR=$(date +%H | sed 's/^0//')
+seconds_until_next_hour() {
     MIN=$(date +%M | sed 's/^0//')
     SEC=$(date +%S | sed 's/^0//')
-    [ -z "$HOUR" ] && HOUR=0
     [ -z "$MIN" ] && MIN=0
     [ -z "$SEC" ] && SEC=0
+    SLEEP_SEC=$(( ((60 - MIN) * 60) - SEC ))
+    [ "$SLEEP_SEC" -lt 1 ] && SLEEP_SEC=1
+    echo "$SLEEP_SEC"
+}
 
-    MIN_OF_DAY=$(( (HOUR * 60) + MIN ))
-
-    TARGET_MIN=1440
-    for T in 360 540 720 900 1080 1440; do
-        if [ $MIN_OF_DAY -lt $T ]; then
-            TARGET_MIN=$T
-            break
-        fi
-    done
-
-    SLEEP_SEC=$(( ((TARGET_MIN - MIN_OF_DAY) * 60) - SEC ))
-    [ $SLEEP_SEC -lt 60 ] && SLEEP_SEC=60
-
-    WAKE_EPOCH=$(( $(date +%s) + SLEEP_SEC ))
-    echo "Sleeping ${SLEEP_SEC}s until $(date -d @$WAKE_EPOCH 2>/dev/null || echo $WAKE_EPOCH)" >> "$LOG"
-
-    # 7. Set hardware RTC wake alarm directly via sysfs and suspend to RAM
-    echo 0 > /sys/class/rtc/rtc0/wakealarm 2>> "$LOG"
-    echo "Cleared RTC wake alarm (status $?) at $(date)" >> "$LOG"
-    echo "$WAKE_EPOCH" > /sys/class/rtc/rtc0/wakealarm 2>> "$LOG"
-    echo "Set RTC wake alarm to $WAKE_EPOCH (status $?) at $(date)" >> "$LOG"
-    ALARM_READBACK=$(cat /sys/class/rtc/rtc0/wakealarm 2>> "$LOG")
-    echo "RTC wake alarm readback: '$ALARM_READBACK' at $(date)" >> "$LOG"
-    echo "Entering suspend at $(date)" >> "$LOG"
-    echo mem > /sys/power/state 2>> "$LOG"
-    echo "Suspend command returned (status $?) at $(date)" >> "$LOG"
-
-    # Cooldown buffer after waking up
-    sleep 5
+while :; do
+    update_weather
+    SLEEP_SEC=$(seconds_until_next_hour)
+    echo "Waiting ${SLEEP_SEC}s until the next hourly refresh at the top of the hour" >> "$LOG"
+    sleep "$SLEEP_SEC"
 done
-EOF
